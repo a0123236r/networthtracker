@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Net Worth Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+
+    /* NAV */
+    nav { background: #1e3a5f; color: white; padding: 0 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .nav-brand { font-size: 17px; font-weight: 700; padding: 16px 0; white-space: nowrap; }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab { padding: 18px 14px; cursor: pointer; border-bottom: 3px solid transparent; font-size: 14px; color: rgba(255,255,255,0.68); transition: all 0.2s; user-select: none; white-space: nowrap; }
+    .nav-tab:hover { color: white; }
+    .nav-tab.active { color: white; border-bottom-color: #63b3ed; }
+    .nav-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .btn-nav { padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.88); transition: all 0.2s; white-space: nowrap; }
+    .btn-nav:hover { background: rgba(255,255,255,0.18); color: white; border-color: rgba(255,255,255,0.45); }
+    .btn-nav.active { background: #63b3ed; color: #1a365d; border-color: #63b3ed; font-weight: 600; }
+
+    main { max-width: 1120px; margin: 28px auto; padding: 0 24px 48px; }
+
+    /* MEMBER FILTER BAR */
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filter-label { font-size: 12px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-right: 4px; }
+    .pill { padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1.5px solid #cbd5e0; background: white; color: #4a5568; transition: all 0.15s; }
+    .pill:hover { border-color: #1e3a5f; color: #1e3a5f; }
+    .pill.active { background: #1e3a5f; color: white; border-color: #1e3a5f; }
+
+    /* SUMMARY CARDS */
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .card { background: white; border-radius: 12px; padding: 20px 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card-label { font-size: 11px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+    .card-value { font-size: 25px; font-weight: 700; word-break: break-word; }
+    .card-sub { font-size: 11px; color: #a0aec0; margin-top: 6px; }
+    .card-value.green { color: #276749; }
+    .card-value.red { color: #c53030; }
+    .card-value.blue { color: #1e3a5f; }
+    .card-value.teal { color: #2c7a7b; }
+
+    /* CHARTS */
+    .charts-row { display: grid; grid-template-columns: 5fr 8fr; gap: 16px; margin-bottom: 24px; }
+    .chart-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .chart-title { font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px; }
+    .chart-toggle { display: inline-flex; background: #edf2f7; border-radius: 7px; padding: 2px; gap: 2px; }
+    .chart-toggle button { border: none; background: transparent; padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 600; color: #4a5568; cursor: pointer; transition: all 0.15s; }
+    .chart-toggle button.active { background: white; color: #1e3a5f; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .chart-offline { text-align: center; padding: 48px 16px; color: #718096; font-size: 13px; background: #f7fafc; border-radius: 8px; }
+
+    /* SECTIONS & LISTS */
+    .section { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
+    .section-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .section-sub { font-size: 12px; color: #718096; font-weight: 500; margin-left: 4px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-cpf { background: #ebf8ff; color: #2b6cb0; }
+    .badge-bank { background: #f0fff4; color: #276749; }
+    .badge-property { background: #fffaf0; color: #c05621; }
+    .badge-investments { background: #faf5ff; color: #6b46c1; }
+    .badge-insurance { background: #fff0f6; color: #b83280; }
+    .badge-car { background: #fffff0; color: #975a16; }
+    .badge-liability { background: #fff5f5; color: #c53030; }
+
+    .item-list { display: flex; flex-direction: column; gap: 8px; }
+    .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: #f7fafc; border-radius: 8px; }
+    .item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .item-name { font-size: 14px; font-weight: 500; word-break: break-word; }
+    .item-sub { font-size: 12px; color: #718096; }
+    .item-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .item-amount { font-size: 15px; font-weight: 600; color: #276749; white-space: nowrap; }
+    .item-amount.red { color: #c53030; }
+    .item-actions { display: flex; gap: 2px; }
+    .btn-icon { background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: 6px; color: #a0aec0; font-size: 14px; transition: all 0.15s; }
+    .btn-icon:hover { color: #4a5568; background: #edf2f7; }
+
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; white-space: nowrap; }
+    .btn-primary { background: #1e3a5f; color: white; }
+    .btn-primary:hover { background: #2a4e80; }
+    .btn-sm { padding: 6px 12px; }
+    .btn-outline { background: white; color: #4a5568; border: 1.5px solid #e2e8f0; }
+    .btn-outline:hover { border-color: #a0aec0; }
+    .btn-success { background: #276749; color: white; }
+    .btn-success:hover { background: #2f855a; }
+
+    .empty { text-align: center; padding: 28px; color: #a0aec0; font-size: 13px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* HISTORY */
+    .snapshot-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+    .snapshot-header h3 { font-size: 15px; font-weight: 600; }
+    .snapshot-header p { font-size: 13px; color: #718096; margin-top: 2px; }
+    .snapshot-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-input { padding: 7px 10px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-family: inherit; color: #1a202c; background: white; }
+    .date-input:focus { outline: none; border-color: #63b3ed; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+    thead th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #a0aec0; border-bottom: 2px solid #f0f4f8; }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid #f7fafc; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f7fafc; }
+    .breakdown-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .breakdown-pill { font-size: 11px; color: #4a5568; background: #edf2f7; padding: 2px 7px; border-radius: 4px; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal { background: white; border-radius: 16px; padding: 28px 30px; width: 440px; max-width: 100%; max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.18); }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-input { width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: inherit; color: #1a202c; transition: border-color 0.2s; background: white; }
+    .form-input:focus { outline: none; border-color: #63b3ed; box-shadow: 0 0 0 3px rgba(99,179,237,0.15); }
+    .form-input.invalid { border-color: #fc8181; }
+    .form-hint { font-size: 11px; color: #718096; margin-top: 4px; }
+    .form-error { display: none; background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; border-radius: 8px; padding: 9px 12px; font-size: 12px; margin-bottom: 14px; }
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+
+    /* PRIVACY MODE */
+    body.privacy-mode .money { filter: blur(6px); user-select: none; transition: filter 0.15s; }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      nav { padding: 8px 16px 0; gap: 0; }
+      .nav-brand { padding: 10px 0; font-size: 16px; }
+      .nav-actions { margin-left: auto; gap: 6px; padding: 6px 0; }
+      .btn-nav { padding: 5px 9px; font-size: 11px; }
+      .nav-tabs { width: 100%; order: 3; border-top: 1px solid rgba(255,255,255,0.12); justify-content: space-between; margin-top: 4px; }
+      .nav-tab { padding: 12px 8px; font-size: 13px; flex: 1; text-align: center; }
+      main { margin: 20px auto; padding: 0 14px 40px; }
+    }
+    @media (max-width: 520px) {
+      .cards { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">&#127968; Family Net Worth</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-tab="dashboard">Dashboard</div>
+    <div class="nav-tab" data-tab="assets">Assets</div>
+    <div class="nav-tab" data-tab="liabilities">Liabilities</div>
+    <div class="nav-tab" data-tab="history">History</div>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-nav" id="privacy-btn" onclick="togglePrivacy()" title="Hide or show dollar amounts">&#128065; Hide</button>
+    <button class="btn-nav" onclick="exportData()">&#8659; Export</button>
+    <button class="btn-nav" onclick="document.getElementById('import-file').click()">&#8657; Import</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="filter-bar" id="member-filter-bar" style="display:none"></div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label" id="label-assets">Total Assets</div>
+        <div class="card-value green money" id="dash-assets">S$0</div>
+        <div class="card-sub" id="sub-assets">All asset categories</div>
+      </div>
+      <div class="card">
+        <div class="card-label" id="label-liabilities">Total Liabilities</div>
+        <div class="card-value red money" id="dash-liabilities">S$0</div>
+        <div class="card-sub" id="sub-liabilities">All debts &amp; loans</div>
+      </div>
+      <div class="card">
+        <div class="card-label" id="label-networth">Net Worth</div>
+        <div class="card-value blue money" id="dash-networth">S$0</div>
+        <div class="card-sub" id="sub-networth">Assets minus liabilities</div>
+      </div>
+      <div class="card">
+        <div class="card-label" id="label-liquid">Liquid Net Worth</div>
+        <div class="card-value teal money" id="dash-liquid">S$0</div>
+        <div class="card-sub" id="sub-liquid">Cash + Invest &minus; short-term debt</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title" id="donut-title">Asset Breakdown</div>
+        </div>
+        <div id="donut-wrap"><canvas id="donut-chart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title" id="line-title">Net Worth Over Time</div>
+          <div class="chart-toggle" id="line-mode-toggle">
+            <button type="button" class="active" data-mode="networth">Net Worth</button>
+            <button type="button" data-mode="split">Assets vs Debt</button>
+          </div>
+        </div>
+        <div id="line-wrap"><canvas id="line-chart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSETS -->
+  <div id="tab-assets" class="tab-content">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127970; CPF <span class="badge badge-cpf">CPF</span> <span class="section-sub money" id="cpf-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('cpf')">+ Add</button>
+      </div>
+      <div class="item-list" id="cpf-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127981; Bank Accounts <span class="badge badge-bank">Cash</span> <span class="section-sub money" id="bank-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('bank')">+ Add</button>
+      </div>
+      <div class="item-list" id="bank-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127968; Property <span class="badge badge-property">Property</span> <span class="section-sub money" id="property-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('property')">+ Add</button>
+      </div>
+      <div class="item-list" id="property-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128200; Investments <span class="badge badge-investments">Invest</span> <span class="section-sub money" id="investments-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('investments')">+ Add</button>
+      </div>
+      <div class="item-list" id="investments-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#127861; Insurance <span class="badge badge-insurance">Insurance</span> <span class="section-sub money" id="insurance-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('insurance')">+ Add</button>
+      </div>
+      <div class="item-list" id="insurance-list"></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128663; Car <span class="badge badge-car">Car</span> <span class="section-sub money" id="car-total"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('car')">+ Add</button>
+      </div>
+      <div class="item-list" id="car-list"></div>
+    </div>
+  </div>
+
+  <!-- LIABILITIES -->
+  <div id="tab-liabilities" class="tab-content">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">&#128179; Debts &amp; Liabilities <span class="section-sub money" id="liabilities-total-display"></span></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('liability')">+ Add</button>
+      </div>
+      <div class="item-list" id="liabilities-list"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="tab-content">
+    <div class="section">
+      <div class="snapshot-header">
+        <div>
+          <h3>Snapshots</h3>
+          <p>Save your current net worth periodically (or backdate a past snapshot) to track progress over time.</p>
+        </div>
+        <div class="snapshot-controls">
+          <input type="date" id="snapshot-date" class="date-input" title="Snapshot date">
+          <button class="btn btn-success" onclick="saveSnapshot()">&#128247; Save Snapshot</button>
+        </div>
+      </div>
+      <div id="snapshots-container"></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div id="modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div id="modal-error" class="form-error"></div>
+    <div id="modal-form"></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONSTANTS & STATE
+// ============================================================
+const ASSET_KEYS = ['cpf', 'bank', 'property', 'investments', 'insurance', 'car'];
+const ASSET_META = {
+  cpf:         { label: 'CPF',         color: '#3182ce' },
+  bank:        { label: 'Bank',        color: '#38a169' },
+  property:    { label: 'Property',    color: '#dd6b20' },
+  investments: { label: 'Investments', color: '#805ad5' },
+  insurance:   { label: 'Insurance',   color: '#d53f8c' },
+  car:         { label: 'Car',         color: '#b7791f' }
+};
+const DEFAULT_FX_RATES = {
+  SGD: 1, USD: 1.35, HKD: 0.17, EUR: 1.45, GBP: 1.70, AUD: 0.88, MYR: 0.30, JPY: 0.0088
+};
+const CURRENCY_SYMBOLS = {
+  SGD: 'S$', USD: 'US$', HKD: 'HK$', EUR: '€', GBP: '£', AUD: 'A$', MYR: 'RM', JPY: '¥'
+};
+const LONG_TERM_DEBT_TYPES = new Set(['Mortgage', 'Car Loan']);
+
+let data = createEmptyData();
+let modalType = null;
+let editingId = null;
+let donutChart = null;
+let lineChart = null;
+let selectedMember = 'ALL';
+let lineChartMode = 'networth'; // 'networth' | 'split'
+let privacyMode = false;
+
+function createEmptyData() {
+  return {
+    assets: { cpf: [], bank: [], property: [], investments: [], insurance: [], car: [] },
+    liabilities: [],
+    snapshots: [],
+    fxRates: { ...DEFAULT_FX_RATES }
+  };
+}
+
+function normalizeData(raw) {
+  const clean = createEmptyData();
+  if (!raw || typeof raw !== 'object') return clean;
+  if (raw.assets && typeof raw.assets === 'object') {
+    ASSET_KEYS.forEach(k => {
+      clean.assets[k] = Array.isArray(raw.assets[k]) ? raw.assets[k] : [];
+    });
+  }
+  clean.liabilities = Array.isArray(raw.liabilities) ? raw.liabilities : [];
+  clean.snapshots = Array.isArray(raw.snapshots) ? raw.snapshots : [];
+  clean.fxRates = { ...DEFAULT_FX_RATES, ...(raw.fxRates && typeof raw.fxRates === 'object' ? raw.fxRates : {}) };
+  return clean;
+}
+
+function loadData() {
+  try {
+    const s = localStorage.getItem('sg-family-net-worth');
+    if (s) data = normalizeData(JSON.parse(s));
+    privacyMode = localStorage.getItem('sg-family-net-worth-privacy') === '1';
+  } catch (e) {
+    data = createEmptyData();
+  }
+}
+
+function saveData() {
+  localStorage.setItem('sg-family-net-worth', JSON.stringify(data));
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function localToday() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function fmt(n) {
+  const num = Number(n) || 0;
+  const abs = Math.abs(num);
+  return (num < 0 ? '-' : '') + 'S$' + abs.toLocaleString('en-SG', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function fmtCurrency(n, currency) {
+  const num = Number(n) || 0;
+  const sym = CURRENCY_SYMBOLS[currency] || (currency + ' ');
+  return sym + Math.abs(num).toLocaleString('en-SG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function getMembers() {
+  const set = new Set();
+  ASSET_KEYS.forEach(k => {
+    data.assets[k].forEach(item => {
+      const m = (item.member || '').trim();
+      if (m) set.add(m);
+    });
+  });
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+function filterByMember(items, member) {
+  if (member === 'ALL') return items;
+  if (member === '__SHARED__') return items.filter(x => !(x.member || '').trim());
+  return items.filter(x => (x.member || '').trim() === member);
+}
+
+function totalAssets(member = 'ALL') {
+  return ASSET_KEYS.reduce((s, k) => {
+    return s + filterByMember(data.assets[k], member).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  }, 0);
+}
+
+function totalLiabilities() {
+  return data.liabilities.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+}
+
+function shortTermLiabilities() {
+  return data.liabilities
+    .filter(x => !LONG_TERM_DEBT_TYPES.has(x.ltype))
+    .reduce((s, x) => s + (Number(x.amount) || 0), 0);
+}
+
+function catTotal(cat, member = 'ALL') {
+  if (cat === 'liability') return totalLiabilities();
+  return filterByMember(data.assets[cat] || [], member).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+}
+
+function currentBreakdown() {
+  const b = {};
+  ASSET_KEYS.forEach(k => { b[k] = catTotal(k); });
+  return b;
+}
+
+// ============================================================
+// PRIVACY MODE
+// ============================================================
+function applyPrivacyUI() {
+  document.body.classList.toggle('privacy-mode', privacyMode);
+  const btn = document.getElementById('privacy-btn');
+  if (btn) {
+    btn.classList.toggle('active', privacyMode);
+    btn.innerHTML = privacyMode ? '&#128065; Show' : '&#128065; Hide';
+  }
+}
+
+function togglePrivacy() {
+  privacyMode = !privacyMode;
+  localStorage.setItem('sg-family-net-worth-privacy', privacyMode ? '1' : '0');
+  applyPrivacyUI();
+  renderDashboard();
+}
+
+// ============================================================
+// TABS & GLOBAL DELEGATION
+// ============================================================
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'dashboard') renderDashboard();
+    if (tab.dataset.tab === 'assets') renderAssets();
+    if (tab.dataset.tab === 'liabilities') renderLiabilities();
+    if (tab.dataset.tab === 'history') renderHistory();
+  });
+});
+
+document.getElementById('line-mode-toggle').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  lineChartMode = btn.dataset.mode;
+  document.querySelectorAll('#line-mode-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+  renderLine();
+});
+
+document.querySelector('main').addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  if (action === 'edit-item') openModal(btn.dataset.cat, btn.dataset.id);
+  if (action === 'delete-item') deleteItem(btn.dataset.cat, btn.dataset.id);
+  if (action === 'delete-snapshot') deleteSnapshot(btn.dataset.id);
+  if (action === 'select-member') {
+    selectedMember = btn.dataset.member;
+    renderDashboard();
+  }
+});
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderMemberFilterBar() {
+  const bar = document.getElementById('member-filter-bar');
+  const members = getMembers();
+  const hasShared = ASSET_KEYS.some(k => data.assets[k].some(x => !(x.member || '').trim()));
+
+  if (!members.length) {
+    selectedMember = 'ALL';
+    bar.style.display = 'none';
+    return;
+  }
+
+  if (selectedMember !== 'ALL' && selectedMember !== '__SHARED__' && !members.includes(selectedMember)) {
+    selectedMember = 'ALL';
+  }
+  if (selectedMember === '__SHARED__' && !hasShared) {
+    selectedMember = 'ALL';
+  }
+
+  const pills = [
+    `<button type="button" class="pill${selectedMember === 'ALL' ? ' active' : ''}" data-action="select-member" data-member="ALL">All Household</button>`,
+    ...members.map(m =>
+      `<button type="button" class="pill${selectedMember === m ? ' active' : ''}" data-action="select-member" data-member="${esc(m)}">${esc(m)}</button>`
+    )
+  ];
+  if (hasShared) {
+    pills.push(`<button type="button" class="pill${selectedMember === '__SHARED__' ? ' active' : ''}" data-action="select-member" data-member="__SHARED__">Shared / Property</button>`);
+  }
+
+  bar.innerHTML = `<span class="filter-label">View:</span>` + pills.join('');
+  bar.style.display = 'flex';
+}
+
+function renderDashboard() {
+  renderMemberFilterBar();
+
+  const isFiltered = selectedMember !== 'ALL';
+  const assets = totalAssets(selectedMember);
+  const allAssets = totalAssets('ALL');
+  const liab = totalLiabilities();
+  const shortLiab = shortTermLiabilities();
+  const nw = allAssets - liab;
+  const liquidAssets = catTotal('bank', selectedMember) + catTotal('investments', selectedMember);
+
+  const labelAssets = document.getElementById('label-assets');
+  const subAssets = document.getElementById('sub-assets');
+  const labelLiab = document.getElementById('label-liabilities');
+  const subLiab = document.getElementById('sub-liabilities');
+  const labelNw = document.getElementById('label-networth');
+  const subNw = document.getElementById('sub-networth');
+  const labelLiquid = document.getElementById('label-liquid');
+  const subLiquid = document.getElementById('sub-liquid');
+  const donutTitle = document.getElementById('donut-title');
+
+  const displayName = selectedMember === '__SHARED__' ? 'Shared / Property' : selectedMember;
+
+  if (!isFiltered) {
+    const liquidNW = liquidAssets - shortLiab;
+    labelAssets.textContent = 'Total Assets';
+    subAssets.textContent = 'All asset categories';
+    document.getElementById('dash-assets').textContent = fmt(assets);
+
+    labelLiab.textContent = 'Total Liabilities';
+    subLiab.textContent = shortLiab > 0 ? `Includes ${fmt(shortLiab)} short-term` : 'All debts & loans';
+    document.getElementById('dash-liabilities').textContent = fmt(liab);
+
+    labelNw.textContent = 'Net Worth';
+    subNw.textContent = 'Assets minus liabilities';
+    const nwEl = document.getElementById('dash-networth');
+    nwEl.textContent = fmt(nw);
+    nwEl.className = 'card-value money ' + (nw >= 0 ? 'blue' : 'red');
+
+    labelLiquid.textContent = 'Liquid Net Worth';
+    subLiquid.textContent = 'Cash + Invest − short-term debt';
+    const liqEl = document.getElementById('dash-liquid');
+    liqEl.textContent = fmt(liquidNW);
+    liqEl.className = 'card-value money ' + (liquidNW >= 0 ? 'teal' : 'red');
+
+    donutTitle.textContent = 'Asset Breakdown';
+  } else {
+    const sharePct = allAssets > 0 ? ((assets / allAssets) * 100).toFixed(1) : '0.0';
+    labelAssets.textContent = `${displayName} Assets`;
+    subAssets.textContent = `${sharePct}% of household assets`;
+    document.getElementById('dash-assets').textContent = fmt(assets);
+
+    labelLiab.textContent = 'Household Liabilities';
+    subLiab.textContent = 'Tracked at household level';
+    document.getElementById('dash-liabilities').textContent = fmt(liab);
+
+    labelNw.textContent = 'Household Net Worth';
+    subNw.textContent = 'Total household position';
+    const nwEl = document.getElementById('dash-networth');
+    nwEl.textContent = fmt(nw);
+    nwEl.className = 'card-value money ' + (nw >= 0 ? 'blue' : 'red');
+
+    labelLiquid.textContent = `${displayName} Liquid`;
+    subLiquid.textContent = 'Cash + Investments';
+    const liqEl = document.getElementById('dash-liquid');
+    liqEl.textContent = fmt(liquidAssets);
+    liqEl.className = 'card-value money teal';
+
+    donutTitle.textContent = `Asset Breakdown (${displayName})`;
+  }
+
+  renderDonut(selectedMember);
+  renderLine();
+}
+
+function ensureChartCanvas(wrapId, canvasId) {
+  const wrap = document.getElementById(wrapId);
+  if (typeof Chart === 'undefined') {
+    wrap.innerHTML = '<div class="chart-offline">Charts are unavailable offline (Chart.js could not load). Your data is still safe and editable.</div>';
+    return null;
+  }
+  let canvas = document.getElementById(canvasId);
+  if (!canvas) {
+    wrap.innerHTML = `<canvas id="${canvasId}"></canvas>`;
+    canvas = document.getElementById(canvasId);
+  }
+  return canvas.getContext('2d');
+}
+
+function renderDonut(member = 'ALL') {
+  const ctx = ensureChartCanvas('donut-wrap', 'donut-chart');
+  if (!ctx) return;
+  if (donutChart) { donutChart.destroy(); donutChart = null; }
+
+  const labels = [], values = [], colors = [];
+  ASSET_KEYS.forEach(k => {
+    const val = catTotal(k, member);
+    if (val > 0) {
+      labels.push(ASSET_META[k].label);
+      values.push(val);
+      colors.push(ASSET_META[k].color);
+    }
+  });
+
+  const isEmpty = values.length === 0;
+  if (isEmpty) { labels.push('No data'); values.push(1); colors.push('#e2e8f0'); }
+
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 14, boxWidth: 12 } },
+        tooltip: {
+          callbacks: {
+            label: c => {
+              if (isEmpty) return ' No assets recorded';
+              const total = c.dataset.data.reduce((a, b) => a + b, 0);
+              const pct = total > 0 ? ((c.raw / total) * 100).toFixed(1) : '0.0';
+              return privacyMode ? ` ${c.label}: •••• (${pct}%)` : ` ${c.label}: ${fmt(c.raw)} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderLine() {
+  const ctx = ensureChartCanvas('line-wrap', 'line-chart');
+  if (!ctx) return;
+  if (lineChart) { lineChart.destroy(); lineChart = null; }
+
+  const snaps = [...data.snapshots].sort((a, b) => a.date.localeCompare(b.date));
+  const today = localToday();
+  const currAssets = totalAssets();
+  const currLiab = totalLiabilities();
+  const currNW = currAssets - currLiab;
+
+  if (!snaps.length || snaps[snaps.length - 1].date < today) {
+    snaps.push({ date: today, assets: currAssets, liabilities: currLiab, netWorth: currNW });
+  }
+
+  const labels = snaps.map(s => {
+    const d = new Date(s.date + 'T00:00:00');
+    return d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' });
+  });
+
+  const datasets = lineChartMode === 'split'
+    ? [
+        {
+          label: 'Total Assets',
+          data: snaps.map(s => s.assets ?? 0),
+          borderColor: '#276749',
+          backgroundColor: 'rgba(39,103,73,0.06)',
+          borderWidth: 2.2,
+          pointRadius: 3.5,
+          pointBackgroundColor: '#276749',
+          fill: false,
+          tension: 0.3
+        },
+        {
+          label: 'Total Liabilities',
+          data: snaps.map(s => s.liabilities ?? 0),
+          borderColor: '#c53030',
+          backgroundColor: 'rgba(197,48,48,0.06)',
+          borderWidth: 2.2,
+          pointRadius: 3.5,
+          pointBackgroundColor: '#c53030',
+          fill: false,
+          tension: 0.3
+        },
+        {
+          label: 'Net Worth',
+          data: snaps.map(s => s.netWorth ?? 0),
+          borderColor: '#1e3a5f',
+          backgroundColor: 'rgba(30,58,95,0.07)',
+          borderWidth: 2.5,
+          borderDash: [5, 4],
+          pointRadius: 3.5,
+          pointBackgroundColor: '#1e3a5f',
+          fill: false,
+          tension: 0.3
+        }
+      ]
+    : [
+        {
+          label: 'Net Worth',
+          data: snaps.map(s => s.netWorth ?? 0),
+          borderColor: '#1e3a5f',
+          backgroundColor: 'rgba(30,58,95,0.07)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointBackgroundColor: '#1e3a5f',
+          fill: true,
+          tension: 0.3
+        }
+      ];
+
+  lineChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: lineChartMode === 'split', position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } },
+        tooltip: {
+          callbacks: {
+            label: c => privacyMode ? ` ${c.dataset.label}: ••••` : ` ${c.dataset.label}: ${fmt(c.raw)}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          ticks: {
+            callback: v => {
+              if (privacyMode) return '••••';
+              return (v < 0 ? '-' : '') + 'S$' + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(0) + 'k' : Math.abs(v));
+            },
+            font: { size: 11 }
+          },
+          grid: { color: '#f0f4f8' }
+        },
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ============================================================
+// ASSETS & LIABILITIES
+// ============================================================
+function renderAssets() {
+  ASSET_KEYS.forEach(k => renderSection(k, `${k}-list`, `${k}-total`));
+}
+
+function renderSection(cat, listId, totalId) {
+  const items = cat === 'liability' ? data.liabilities : data.assets[cat];
+  const total = catTotal(cat);
+  document.getElementById(totalId).textContent = total > 0 ? fmt(total) : '';
+  const el = document.getElementById(listId);
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">No items yet.</div>';
+    return;
+  }
+  el.innerHTML = items.map(item => `
+    <div class="item">
+      <div class="item-info">
+        <div class="item-name">${esc(item.name)}</div>
+        ${item.sub ? `<div class="item-sub">${esc(item.sub)}</div>` : ''}
+      </div>
+      <div class="item-right">
+        <div class="item-amount money ${cat === 'liability' ? 'red' : ''}">${fmt(item.amount)}</div>
+        <div class="item-actions">
+          <button type="button" class="btn-icon" title="Edit" data-action="edit-item" data-cat="${esc(cat)}" data-id="${esc(item.id)}">&#9998;</button>
+          <button type="button" class="btn-icon" title="Delete" data-action="delete-item" data-cat="${esc(cat)}" data-id="${esc(item.id)}">&#128465;</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderLiabilities() {
+  renderSection('liability', 'liabilities-list', 'liabilities-total-display');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function renderHistory() {
+  const dateEl = document.getElementById('snapshot-date');
+  if (dateEl && !dateEl.value) dateEl.value = localToday();
+
+  const el = document.getElementById('snapshots-container');
+  if (!data.snapshots.length) {
+    el.innerHTML = '<div class="empty">No snapshots saved yet. Click "Save Snapshot" to record your net worth.</div>';
+    return;
+  }
+
+  const sorted = [...data.snapshots].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = sorted.map((s, i) => {
+    const nw = Number(s.netWorth) || 0;
+    const prev = sorted[i + 1]; // chronologically older snapshot
+    let changeCell = '<td>—</td>';
+    if (prev) {
+      const prevNw = Number(prev.netWorth) || 0;
+      const delta = nw - prevNw;
+      const sign = delta >= 0 ? '+' : '';
+      const pctStr = prevNw !== 0 ? ` (${sign}${((delta / Math.abs(prevNw)) * 100).toFixed(1)}%)` : '';
+      changeCell = `<td class="money" style="color:${delta >= 0 ? '#276749' : '#c53030'};font-weight:600">${sign}${fmt(delta)}${pctStr}</td>`;
+    }
+
+    let breakdownHtml = '';
+    if (s.breakdown && typeof s.breakdown === 'object') {
+      const pills = ASSET_KEYS
+        .filter(k => (Number(s.breakdown[k]) || 0) > 0)
+        .map(k => `<span class="breakdown-pill">${ASSET_META[k].label}: <span class="money">${fmt(s.breakdown[k])}</span></span>`)
+        .join('');
+      if (pills) breakdownHtml = `<div class="breakdown-pills">${pills}</div>`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <div>${new Date(s.date + 'T00:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+          ${breakdownHtml}
+        </td>
+        <td class="money" style="color:#276749">${fmt(s.assets)}</td>
+        <td class="money" style="color:#c53030">${fmt(s.liabilities)}</td>
+        <td class="money" style="color:${nw >= 0 ? '#276749' : '#c53030'};font-weight:700">${fmt(nw)}</td>
+        ${changeCell}
+        <td><button type="button" class="btn-icon" title="Delete" data-action="delete-snapshot" data-id="${esc(s.id)}">&#128465;</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Assets</th><th>Liabilities</th><th>Net Worth</th><th>Change</th><th></th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function saveSnapshot() {
+  const dateEl = document.getElementById('snapshot-date');
+  const snapDate = (dateEl && dateEl.value) ? dateEl.value : localToday();
+  const existing = data.snapshots.find(s => s.date === snapDate);
+  const assets = totalAssets();
+  const liabilities = totalLiabilities();
+  const snapshot = {
+    id: existing ? existing.id : uid(),
+    date: snapDate,
+    assets,
+    liabilities,
+    netWorth: assets - liabilities,
+    breakdown: currentBreakdown()
+  };
+  if (existing) {
+    if (!confirm(`A snapshot for ${snapDate} already exists. Overwrite it?`)) return;
+    Object.assign(existing, snapshot);
+  } else {
+    data.snapshots.push(snapshot);
+  }
+  saveData();
+  renderHistory();
+  renderLine();
+}
+
+function deleteSnapshot(id) {
+  if (!confirm('Delete this snapshot?')) return;
+  data.snapshots = data.snapshots.filter(s => s.id !== id);
+  saveData();
+  renderHistory();
+  renderLine();
+}
+
+// ============================================================
+// MODAL & FORMS
+// ============================================================
+const FORMS = {
+  cpf: {
+    title: 'CPF Account',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', required: true, placeholder: 'e.g. Dad, Mum, John' },
+      { id: 'accountType', label: 'CPF Account Type', type: 'select', options: ['OA', 'SA', 'MA', 'RA', 'Combined'], defaultValue: 'OA' },
+      { id: 'amount', label: 'Balance (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => {
+      const acct = f.accountType || 'Combined';
+      const label = acct === 'Combined' ? 'CPF' : `CPF ${acct}`;
+      return {
+        id,
+        name: `${f.member} — ${label}`,
+        sub: `${f.member} · ${acct}`,
+        member: f.member,
+        accountType: acct,
+        amount: parseFloat(f.amount) || 0
+      };
+    }
+  },
+  bank: {
+    title: 'Bank Account',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', required: true, placeholder: 'e.g. Dad, Mum, Joint' },
+      { id: 'bank', label: 'Bank Name', type: 'text', required: true, placeholder: 'e.g. DBS, OCBC, UOB' },
+      { id: 'amount', label: 'Balance (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.bank, sub: f.member,
+      member: f.member, bank: f.bank, amount: parseFloat(f.amount) || 0
+    })
+  },
+  property: {
+    title: 'Property',
+    fields: [
+      { id: 'name', label: 'Property Description', type: 'text', required: true, placeholder: 'e.g. HDB 4-Room Tampines, Condo Jurong' },
+      { id: 'amount', label: 'Estimated Market Value (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: 'Property', amount: parseFloat(f.amount) || 0
+    })
+  },
+  investments: {
+    title: 'Investment',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', required: true, placeholder: 'e.g. Dad, Mum' },
+      { id: 'itype', label: 'Type', type: 'select', options: ['Stocks', 'ETF', 'REIT', 'SRS', 'Bonds', 'Unit Trust', 'Crypto', 'Other'] },
+      { id: 'name', label: 'Name / Description', type: 'text', required: true, placeholder: 'e.g. SPDR STI ETF, NVIDIA, SRS Account' },
+      { id: 'currency', label: 'Currency', type: 'select', options: Object.keys(DEFAULT_FX_RATES), defaultValue: 'SGD', rowGroup: 'fx' },
+      { id: 'fxRate', label: 'FX Rate to SGD', type: 'number', step: '0.0001', defaultValue: '1', rowGroup: 'fx' },
+      { id: 'originalAmount', label: 'Current Value (in selected currency)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => {
+      const currency = f.currency || 'SGD';
+      const fxRate = currency === 'SGD' ? 1 : (parseFloat(f.fxRate) || DEFAULT_FX_RATES[currency] || 1);
+      const originalAmount = parseFloat(f.originalAmount) || 0;
+      const amount = Math.round(originalAmount * fxRate);
+      if (currency !== 'SGD' && fxRate > 0) {
+        data.fxRates[currency] = fxRate;
+      }
+      const fxNote = currency !== 'SGD' ? ` · ${fmtCurrency(originalAmount, currency)} @ ${fxRate}` : '';
+      return {
+        id,
+        name: f.name,
+        sub: `${f.member} · ${f.itype}${fxNote}`,
+        member: f.member,
+        itype: f.itype,
+        currency,
+        fxRate,
+        originalAmount,
+        amount
+      };
+    }
+  },
+  insurance: {
+    title: 'Insurance Policy',
+    fields: [
+      { id: 'member', label: 'Family Member', type: 'text', required: true, placeholder: 'e.g. Dad, Mum, John' },
+      { id: 'name', label: 'Policy Name', type: 'text', required: true, placeholder: 'e.g. AIA Life, Prudential PRUlink' },
+      { id: 'itype', label: 'Type', type: 'select', options: ['Life', 'Health', 'Endowment', 'Investment-linked', 'Other'] },
+      { id: 'amount', label: 'Cash / Surrender Value (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: `${f.member} · ${f.itype}`,
+      member: f.member, itype: f.itype, amount: parseFloat(f.amount) || 0
+    })
+  },
+  car: {
+    title: 'Car',
+    fields: [
+      { id: 'name', label: 'Description', type: 'text', required: true, placeholder: 'e.g. Toyota Corolla, Honda Civic' },
+      { id: 'amount', label: 'Estimated Market Value (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: 'Car', amount: parseFloat(f.amount) || 0
+    })
+  },
+  liability: {
+    title: 'Liability / Debt',
+    fields: [
+      { id: 'name', label: 'Name', type: 'text', required: true, placeholder: 'e.g. HDB Mortgage, Car Loan' },
+      { id: 'ltype', label: 'Type', type: 'select', options: ['Mortgage', 'Car Loan', 'Credit Card', 'Personal Loan', 'Student Loan', 'Other'] },
+      { id: 'amount', label: 'Outstanding Amount (S$)', type: 'number', required: true, placeholder: '0' }
+    ],
+    build: (f, id) => ({
+      id, name: f.name, sub: f.ltype, ltype: f.ltype, amount: parseFloat(f.amount) || 0
+    })
+  }
+};
+
+function renderFieldHtml(f, existing) {
+  let val = existing ? existing[f.id] : undefined;
+  // Backward compatibility for legacy investments (stored only `amount` in SGD)
+  if (val === undefined && existing) {
+    if (f.id === 'originalAmount') val = existing.amount;
+    if (f.id === 'currency') val = existing.currency || 'SGD';
+    if (f.id === 'fxRate') val = existing.fxRate || 1;
+    if (f.id === 'accountType') val = existing.accountType || 'Combined';
+  }
+  if (val === undefined) val = f.defaultValue ?? '';
+
+  if (f.type === 'select') {
+    const opts = f.options.map(o => `<option value="${esc(o)}"${String(val) === o ? ' selected' : ''}>${esc(o)}</option>`).join('');
+    return `<div class="form-group">
+      <label class="form-label" for="field-${f.id}">${esc(f.label)}</label>
+      <select class="form-input" id="field-${f.id}">${opts}</select>
+    </div>`;
+  }
+  const stepAttr = f.type === 'number' ? ` min="0" step="${f.step || 'any'}"` : '';
+  return `<div class="form-group">
+    <label class="form-label" for="field-${f.id}">${esc(f.label)}</label>
+    <input class="form-input" type="${f.type}" id="field-${f.id}" placeholder="${esc(f.placeholder || '')}" value="${esc(String(val))}"${stepAttr}>
+  </div>`;
+}
+
+function wireInvestmentCurrencyControls() {
+  const curEl = document.getElementById('field-currency');
+  const fxEl = document.getElementById('field-fxRate');
+  const amtEl = document.getElementById('field-originalAmount');
+  if (!curEl || !fxEl || !amtEl) return;
+
+  const hint = document.createElement('div');
+  hint.className = 'form-hint';
+  hint.id = 'fx-preview';
+  amtEl.parentElement.appendChild(hint);
+
+  function syncFxState(resetRate) {
+    const cur = curEl.value;
+    if (cur === 'SGD') {
+      fxEl.value = '1';
+      fxEl.disabled = true;
+    } else {
+      fxEl.disabled = false;
+      if (resetRate || !fxEl.value || fxEl.value === '1') {
+        fxEl.value = String(data.fxRates[cur] ?? DEFAULT_FX_RATES[cur] ?? 1);
+      }
+    }
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const cur = curEl.value;
+    const raw = parseFloat(amtEl.value);
+    const rate = cur === 'SGD' ? 1 : parseFloat(fxEl.value);
+    if (cur !== 'SGD' && !isNaN(raw) && !isNaN(rate) && rate > 0) {
+      hint.textContent = `Converted value: ${fmt(Math.round(raw * rate))} (at 1 ${cur} = S$${rate})`;
+    } else {
+      hint.textContent = cur === 'SGD' ? 'Stored in Singapore dollars (S$).' : `Enter exchange rate: 1 ${cur} in SGD.`;
+    }
+  }
+
+  curEl.addEventListener('change', () => syncFxState(true));
+  fxEl.addEventListener('input', updatePreview);
+  amtEl.addEventListener('input', updatePreview);
+  syncFxState(false);
+}
+
+function openModal(type, id = null) {
+  modalType = type;
+  editingId = id;
+  const cfg = FORMS[type];
+  document.getElementById('modal-title').textContent = (id ? 'Edit ' : 'Add ') + cfg.title;
+  const errEl = document.getElementById('modal-error');
+  errEl.style.display = 'none';
+  errEl.textContent = '';
+
+  let existing = null;
+  if (id) {
+    const list = type === 'liability' ? data.liabilities : data.assets[type];
+    existing = list.find(x => x.id === id);
+  }
+
+  let html = '';
+  for (let i = 0; i < cfg.fields.length; i++) {
+    const f = cfg.fields[i];
+    if (f.rowGroup && i + 1 < cfg.fields.length && cfg.fields[i + 1].rowGroup === f.rowGroup) {
+      html += `<div class="form-row">${renderFieldHtml(f, existing)}${renderFieldHtml(cfg.fields[i + 1], existing)}</div>`;
+      i++;
+    } else {
+      html += renderFieldHtml(f, existing);
+    }
+  }
+  document.getElementById('modal-form').innerHTML = html;
+
+  if (type === 'investments') wireInvestmentCurrencyControls();
+
+  document.getElementById('modal').style.display = 'flex';
+  setTimeout(() => {
+    const first = document.querySelector('#modal-form input, #modal-form select');
+    if (first) first.focus();
+  }, 40);
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  modalType = null;
+  editingId = null;
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modal').style.display === 'flex') {
+    const active = document.activeElement;
+    if (active && active.tagName !== 'BUTTON') submitModal();
+  }
+});
+
+function showModalError(msg, focusEl) {
+  const errEl = document.getElementById('modal-error');
+  errEl.textContent = msg;
+  errEl.style.display = 'block';
+  if (focusEl) {
+    focusEl.classList.add('invalid');
+    focusEl.focus();
+  }
+}
+
+function submitModal() {
+  const cfg = FORMS[modalType];
+  const fields = {};
+  document.querySelectorAll('#modal-form .form-input').forEach(el => el.classList.remove('invalid'));
+  document.getElementById('modal-error').style.display = 'none';
+
+  for (const f of cfg.fields) {
+    const el = document.getElementById('field-' + f.id);
+    const val = el ? el.value.trim() : '';
+    fields[f.id] = val;
+
+    if (f.required && !val) {
+      showModalError(`Please enter ${f.label}.`, el);
+      return;
+    }
+    if (f.type === 'number' && val !== '') {
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0) {
+        showModalError(`${f.label} must be a non-negative number.`, el);
+        return;
+      }
+      if (f.id === 'fxRate' && fields.currency !== 'SGD' && num <= 0) {
+        showModalError('FX rate must be greater than 0.', el);
+        return;
+      }
+    }
+  }
+
+  const item = cfg.build(fields, editingId || uid());
+  const list = modalType === 'liability' ? data.liabilities : data.assets[modalType];
+
+  if (editingId) {
+    const idx = list.findIndex(x => x.id === editingId);
+    if (idx >= 0) list[idx] = item;
+  } else {
+    list.push(item);
+  }
+
+  saveData();
+  closeModal();
+  renderAll();
+}
+
+function deleteItem(type, id) {
+  if (!confirm('Delete this item?')) return;
+  if (type === 'liability') {
+    data.liabilities = data.liabilities.filter(x => x.id !== id);
+  } else {
+    data.assets[type] = data.assets[type].filter(x => x.id !== id);
+  }
+  saveData();
+  renderAll();
+}
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportData() {
+  const filename = 'net-worth-backup-' + localToday() + '.json';
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || typeof parsed !== 'object' || !parsed.assets || !Array.isArray(parsed.liabilities) || !Array.isArray(parsed.snapshots)) {
+        alert('Invalid backup file. Please select a file exported from this app.');
+        return;
+      }
+      if (!confirm('This will replace all your current data with the backup. Continue?')) return;
+      data = normalizeData(parsed);
+      saveData();
+      renderAll();
+      alert('Data imported successfully.');
+    } catch {
+      alert('Could not read the file. Make sure it is a valid JSON backup.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function renderAll() {
+  renderDashboard();
+  renderAssets();
+  renderLiabilities();
+  renderHistory();
+}
+
+loadData();
+applyPrivacyUI();
+renderAll();
+</script>
+</body>
+</html>
